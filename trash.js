@@ -16,11 +16,12 @@ function maintainTrash(now=Date.now()){
    Object.keys(b).forEach(k=>delete b[k]);Object.assign(b,route);changed=true;
   }
  }
- const expired=data.trash.filter(e=>e.expiresAt<=now);
+ // A deleted project leaving Trash takes its own Trash with it.
+ const expired=data.trash.filter(e=>e.expiresAt<=now).flatMap(e=>e.type==='project'?[e,...(e.item.trash||[])]:[e]);
  // Pictures of discussions leaving Trash go with them.
  for(const e of expired)if(e.type==='thread')for(const b of e.item.blocks||[])goneImages.push(...(b.images||[]).map(im=>im.id));
  if(expired.length){data.pendingPDFDeletes=[...new Set([...(data.pendingPDFDeletes||[]),...expired.filter(e=>e.type==='paper'&&e.item.pdfName).map(e=>e.item.id)])];data.trash=data.trash.filter(e=>e.expiresAt>now);changed=true;}
- if(changed&&!save()){data=before;return;}
+ if(changed&&!save()){data=bindProjects(before);return;}
  if(goneImages.length&&typeof deleteImages==='function')deleteImages(goneImages);
  flushExpiredPDFs();
 }
@@ -31,7 +32,7 @@ async function flushExpiredPDFs(){
 function trashDays(expiry){return Math.max(0,Math.ceil((expiry-Date.now())/86400000));}
 showTrash=function(){
  maintainTrash();
- const entries=data.trash.map(e=>`<article class="trash-row"><div><small>${esc(e.type)} · ${trashDays(e.expiresAt)} days left</small><h3>${esc(e.item.title||e.item.quote||e.item.text)}</h3></div><button data-restore="${esc(e.id)}">Restore</button></article>`).join('');
+ const entries=data.trash.map(e=>`<article class="trash-row"><div><small>${esc(e.type==='keyword'?'theme':e.type==='claim'?'thought':e.type)} · ${trashDays(e.expiresAt)} days left</small><h3>${esc(e.item.title||e.item.name||e.item.quote||e.item.text)}</h3></div><button data-restore="${esc(e.id)}">Restore</button></article>`).join('');
  const comments=deletedCommentThreads().map(t=>(t.blocks||[]).filter(b=>b.deleted&&!b.expired).map(b=>`<article class="trash-row"><div><small>Comment · ${esc(t.title)} · ${trashDays(Date.parse(b.deletedAt)+trashLifetime)} days left</small><p>${esc(b.text)}</p></div><button data-restore-comment="${esc(b.id)}" data-comment-thread="${esc(t.id)}">Restore</button></article>`).join('')).join('');
  modal('Trash',`<p>Deleted items are kept for 30 days, then permanently removed the next time Theesees is open. Restore them here before the countdown ends. Surviving replies are kept.</p><div class="trash-list">${entries+comments||'<p class="help">Trash is empty.</p>'}</div>${entries||comments?'<div class="actions trash-actions"><button class="danger" id="empty-trash">Empty Trash…</button></div>':''}`);
 };

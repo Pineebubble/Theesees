@@ -20,11 +20,13 @@ const bkExt=type=>({'image/png':'png','image/jpeg':'jpg','image/webp':'webp','im
 const bkStamp=d=>d.toISOString().slice(0,10);
 const bkAgo=iso=>{if(!iso)return null;const days=Math.floor((Date.now()-Date.parse(iso))/864e5);return days<1?'today':days<2?'yesterday':`${days} days ago`;};
 const bkSize=n=>n<1048576?`${Math.max(1,Math.round(n/1024))} KB`:`${(n/1048576).toFixed(n<10485760?1:0)} MB`;
-const bkHasContent=d=>!!(d.papers.length||d.passages.length||d.threads.length||(d.claims||[]).length||(d.outline?.parts||[]).length);
+// d: the workspace, or saved records (a sync folder's or a backup's, with or without projects).
+const bkHasContent=d=>!!(d.papers.length||d.passages.length||d.threads.length||projectsHaveContent(Array.isArray(d.projects)?d:{projects:[d.project||d]}));
 
-async function buildBackup(){
+// rec: the records to back up (normally the workspace now; a copy from before projects once, see projects.js).
+async function buildBackup(rec=data){
  const enc=new TextEncoder(),[pdfs,images]=await Promise.all([bkAll('pdfs'),bkAll('images')]),created=new Date();
- const files=[],manifest={format:'theesees-backup',version:1,created:created.toISOString(),counts:{papers:data.papers.length,passages:data.passages.length,discussions:data.threads.length,thoughts:(data.claims||[]).length,pdfs:pdfs.length,pictures:images.length},pdfs:{},images:{}};
+ const files=[],manifest={format:'theesees-backup',version:1,created:created.toISOString(),counts:{papers:rec.papers.length,passages:rec.passages.length,discussions:rec.threads.length,thoughts:projectsAll(rec,'claims').length,pdfs:pdfs.length,pictures:images.length},pdfs:{},images:{}};
  const used=new Set();
  for(const {key,blob} of pdfs){
   const p=getPaper(key);let path=`PDFs/${bkSafe(p?.title||blob.name||'PDF')} (${key.slice(0,8)}).pdf`;
@@ -38,7 +40,7 @@ async function buildBackup(){
   files.push({name:path,data:new Uint8Array(await blob.arrayBuffer())});
  }
  const readme=`Theesees backup, made ${created.toLocaleString()}.\n\nRestore it in Theesees: Backup & restore → Restore from a backup, and choose this .zip file.\n\nInside:\n- theesees/records.json: papers, passages, discussions, thoughts, outline and drafts\n- PDFs/: every attached PDF, named after its paper\n- Pictures/: pictures attached to comments\n`;
- return {blob:new Blob(zipCreate([{name:'README.txt',data:enc.encode(readme)},{name:'theesees/manifest.json',data:enc.encode(JSON.stringify(manifest,null,1))},{name:'theesees/records.json',data:enc.encode(JSON.stringify(data))},...files],created),{type:'application/zip'}),name:`theesees-backup-${bkStamp(created)}.zip`,manifest};
+ return {blob:new Blob(zipCreate([{name:'README.txt',data:enc.encode(readme)},{name:'theesees/manifest.json',data:enc.encode(JSON.stringify(manifest,null,1))},{name:'theesees/records.json',data:enc.encode(JSON.stringify(rec))},...files],created),{type:'application/zip'}),name:`theesees-backup-${bkStamp(created)}.zip`,manifest};
 }
 function bkSave(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 async function backupNow(button){

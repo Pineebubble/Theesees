@@ -32,7 +32,7 @@ function deletePart(id){
  modal(`Remove ${s.level===1?'section':'subsection'}?`,`<p>Remove “${esc(s.title)}”${s.level===1&&removed.length>1?` and its ${removed.length-1} subsection${removed.length>2?'s':''}`:''} from the outline? ${n?`Its ${n} thought${n>1?'s':''} will return to “Not yet placed”. `:''}Thoughts themselves are never deleted here.${words?` Its ${plural(words,'written word')} go${words===1?'es':''} to Trash for 30 days.`:''}</p><form>${actions('Remove from outline')}</form>`,()=>{
   const before=structuredClone(data);parts.splice(start,end-start);
   if(words)data.trash.push({id:uid(),type:'outline',item:{title:s.title},parts:structuredClone(removed),at:new Date().toISOString()});
-  if(!save()){data=before;return;}closeModal();renderOutline();if(words)toast('Moved to Trash with its writing. Restore it there.');
+  if(!save()){data=bindProjects(before);return;}closeModal();renderOutline();if(words)toast('Moved to Trash with its writing. Restore it there.');
  });
 }
 function movePart(id,dir){
