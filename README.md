@@ -129,6 +129,7 @@ node search-check.cjs
 node ask-check.cjs
 node sync-check.cjs
 node zotero-check.cjs
+node projects-check.cjs
 python3 server-check.py
 ```
 

@@ -198,7 +198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 // --- Self-test, for checking a build without clicking through it ---
 // THEESEES_SELFTEST=1 opens the app, prints one line about what the page can do, and quits. Any other value
 // is JavaScript to run in the page instead (it may await; what it returns is printed). Use it with
-// THEESEES_PORT and THEESEES_STORE so the real workspace is not touched.
+// THEESEES_PORT and THEESEES_STORE so the real workspace is not touched; THEESEES_SELFTEST_SHOT saves a picture.
 extension AppDelegate {
     func runSelfTest() {
         let basics = "return JSON.stringify({title:document.title,state:syncState,server:syncOnServer(),secure:isSecureContext,clipboard:!!navigator.clipboard,idb:!!window.indexedDB,papers:data.papers.length,pdfjs:typeof pdfjsLib})"
@@ -206,7 +206,16 @@ extension AppDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) { // give the page time to start and sync
             self.web.callAsyncJavaScript(asked == "1" ? basics : asked, arguments: [:], in: nil, in: .page) { result in
                 switch result {
-                case .success(let value): print("SELFTEST \(value)"); exit(0)
+                case .success(let value):
+                    print("SELFTEST \(value)")
+                    // THEESEES_SELFTEST_SHOT=file.png also saves a picture of the window, to check how the page looks.
+                    guard let shot = env["THEESEES_SELFTEST_SHOT"] else { exit(0) }
+                    self.web.takeSnapshot(with: nil) { image, _ in
+                        if let tiff = image?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                            try? png.write(to: URL(fileURLWithPath: shot))
+                        }
+                        exit(0)
+                    }
                 case .failure(let error): selfTestFailed("\(error)")
                 }
             }

@@ -15,6 +15,7 @@ const context = vm.createContext({document,console,URL,URLSearchParams,Blob,stru
   requestAnimationFrame(){},window:{},indexedDB:{}});
 let source=fs.readFileSync(__dirname+'/dist/workspace.js','utf8');
 source=source.replace("render();if(storageProblem)toast('Could not read existing data. It has not been overwritten.');",'');
+vm.runInContext(fs.readFileSync(__dirname+'/dist/projects-core.js','utf8'),context); // loaded before workspace.js, as in the page
 vm.runInContext(source,context);
 const run = code => vm.runInContext(code,context);
 (async()=>{

@@ -57,7 +57,7 @@ function deleteClaim(id){
  const c=getClaim(id);if(!c)return;
  modal('Delete thought?',`<blockquote>${esc(c.text)}</blockquote><p>Move this thought to Trash for 30 days? Passages and conversations are not affected. Consider marking it “Abandoned” instead to keep a record of what you stopped believing.</p><form>${actions('Move to Trash')}</form>`,()=>{
   const before=structuredClone(data);data.trash.push({id:uid(),type:'claim',item:structuredClone(c),at:new Date().toISOString()});data.claims=data.claims.filter(x=>x.id!==id);
-  if(!save()){data=before;return;}closeModal();navigate('thoughts');toast('Thought moved to Trash.');
+  if(!save()){data=bindProjects(before);return;}closeModal();navigate('thoughts');toast('Thought moved to Trash.');
  });
 }
 function restoreClaim(entry){data.claims.push(entry.item);}

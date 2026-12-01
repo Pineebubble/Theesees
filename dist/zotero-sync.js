@@ -39,7 +39,7 @@ async function zoteroSync(button){
   say(`Found ${sum.text}.${sum.notes?`<br><span class="help">${sum.notes}.</span>`:''}<br><button type="button" class="primary" id="zotero-apply">Bring them in</button>`);
   $('#zotero-apply').onclick=()=>{
    const before=structuredClone(data);
-   zoteroApply(plan,data);if(!save()){data=before;return;} // browser storage refused: leave everything as it was
+   zoteroApply(plan,data);if(!save()){data=bindProjects(before);return;} // browser storage refused: leave everything as it was
    closeModal();if(page==='reader'&&typeof renderPassages==='function')renderPassages();else navigate('library');
    toast(`From Zotero: ${[plan.passages.length&&plural(plan.passages.length,'passage')+' added',plan.threads.length&&plural(plan.threads.length,'discussion')+' added',(plan.updates.length||plan.threadUpdates.length)&&'changes updated',plan.papers.length&&plural(plan.papers.length,'paper')+' added'].filter(Boolean).join(', ')||'papers linked'}.`,6000);
   };

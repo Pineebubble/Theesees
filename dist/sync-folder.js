@@ -85,7 +85,7 @@ function syncNow(reason){return syncRunning||=(async()=>{
  finally{syncRunning=null;counts();if($('#sync-section'))syncRefreshSection();}
 })();}
 function syncConflict(rec){
- const cnt=d=>`${plural(d.papers.length,'paper')}, ${plural(d.passages.length,'passage')}, ${plural(d.threads.length,'discussion')}, ${plural((d.claims||[]).length,'thought')}`;
+ const cnt=d=>`${plural(d.papers.length,'paper')}, ${plural(d.passages.length,'passage')}, ${plural(d.threads.length,'discussion')}, ${plural(projectsAll(d,'claims').length,'thought')}`;
  modal(syncOnServer()?'This browser and the laptop’s folder differ':'Both laptops have new work',`<p>${syncOnServer()?(bkGet('sync-seen')?'Since this browser last saved, work was changed both here and in another browser.':'This browser already has work of its own, and so does this laptop’s Theesees folder (saved from another browser).'):'Since the last sync, work was changed both here and in the sync folder.'} Choose which to keep. The other is saved as a safety copy, so nothing is lost.</p>
   <div class="sync-choice"><button class="primary" id="sync-take-folder"><strong>Use the folder’s version</strong><span>Saved ${esc(new Date(rec.savedAt).toLocaleString())} by ${esc(rec.savedBy===syncDeviceId?'this browser':rec.savedByLabel||'another browser')} · ${cnt(rec.data)}</span><small>This browser’s work is downloaded as a backup first.</small></button>
   <button id="sync-keep-local"><strong>Keep this browser’s version</strong><span>${cnt(data)}</span><small>The folder’s version is kept in its “Conflicts” folder.</small></button></div>`);
